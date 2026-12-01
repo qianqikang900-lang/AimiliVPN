@@ -31,5 +31,5 @@ echo "当前全部链接: $cur"
 if systemctl start --no-block aimili-node-url-sync.service 2>/dev/null; then
     echo "已开始同步。看进度: journalctl -u aimili-node-url-sync -f （Ctrl+C 只停止看，不影响同步）"
 else
-    echo "已保存，下一次定时同步（每 6 小时）会自动带上。"
+    echo "已保存，下一次定时同步（每天凌晨 3:15）会自动带上。"
 fi

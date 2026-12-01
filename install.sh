@@ -1327,11 +1327,10 @@ ExecStart=/usr/bin/python3 /opt/aimilivpn/add_nodes_from_url.py
 AIMILI_NODE_SYNC_SVC
         cat > /etc/systemd/system/aimili-node-url-sync.timer <<'AIMILI_NODE_SYNC_TMR'
 [Unit]
-Description=Run AimiliVPN node URL sync every 6 hours
+Description=Run AimiliVPN node URL sync daily at 03:15
 
 [Timer]
-OnBootSec=15min
-OnUnitActiveSec=6h
+OnCalendar=*-*-* 03:15:00
 Persistent=true
 
 [Install]
@@ -1339,7 +1338,7 @@ WantedBy=timers.target
 AIMILI_NODE_SYNC_TMR
         systemctl daemon-reload >/dev/null 2>&1 || true
         systemctl enable --now aimili-node-url-sync.timer >/dev/null 2>&1 || true
-        echo -e "${GREEN}  -> 节点链接同步已安装（每 6 小时自动运行）：在 /etc/default/aimilivpn 里填好 NODE_SOURCE_URLS 和 NODE_SYNC_PASSWORD 后自动生效，不填则不启用。${PLAIN}"
+        echo -e "${GREEN}  -> 节点链接同步已安装（每天凌晨 3:15 自动运行）：在 /etc/default/aimilivpn 里填好 NODE_SOURCE_URLS 和 NODE_SYNC_PASSWORD 后自动生效，不填则不启用。${PLAIN}"
     fi
     if [ -f "${INSTALL_DIR:-/opt/aimilivpn}/aimili-add-url.sh" ]; then
         install -m 0755 "${INSTALL_DIR:-/opt/aimilivpn}/aimili-add-url.sh" /usr/local/bin/aimili-add-url || true
