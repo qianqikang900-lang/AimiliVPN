@@ -1341,6 +1341,10 @@ AIMILI_NODE_SYNC_TMR
         systemctl enable --now aimili-node-url-sync.timer >/dev/null 2>&1 || true
         echo -e "${GREEN}  -> 节点链接同步已安装（每 6 小时自动运行）：在 /etc/default/aimilivpn 里填好 NODE_SOURCE_URLS 和 NODE_SYNC_PASSWORD 后自动生效，不填则不启用。${PLAIN}"
     fi
+    if [ -f "${INSTALL_DIR:-/opt/aimilivpn}/aimili-add-url.sh" ]; then
+        install -m 0755 "${INSTALL_DIR:-/opt/aimilivpn}/aimili-add-url.sh" /usr/local/bin/aimili-add-url || true
+        echo -e "${GREEN}  -> 快捷命令已安装：以后加链接只需运行 aimili-add-url <链接>${PLAIN}"
+    fi
 }
 
 aimili_print_summary
