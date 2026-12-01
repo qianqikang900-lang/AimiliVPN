@@ -590,7 +590,7 @@ if [ -z "${AIMILIVPN_DOMAIN}" ]; then
     export AIMILIVPN_IP_CERT_FOREVER=1
 fi
 
-DEFAULT_USER="hankinsus"
+DEFAULT_USER="qianqikang900-lang"
 DEFAULT_REPO="AimiliVPN"
 
 GITHUB_USER="${1:-${DEFAULT_USER}}"
