@@ -66,16 +66,16 @@ OpenVPN 的节点延迟只使用真实 OpenVPN 隧道建立后的实际检测结
 
 ### 6. 一键部署
 
-正式版仓库：[hankinsus/AimiliVPN](https://github.com/hankinsus/AimiliVPN)
+正式版仓库：[qianqikang900-lang/AimiliVPN](https://github.com/qianqikang900-lang/AimiliVPN)
 
-安装脚本：[install.sh](https://raw.githubusercontent.com/hankinsus/AimiliVPN/main/install.sh)
+安装脚本：[install.sh](https://raw.githubusercontent.com/qianqikang900-lang/AimiliVPN/main/install.sh)
 
 支持 x86_64 / aarch64，系统 Python 3.9–3.13（安装时自动选择匹配的模块）。
 
 以 root 用户执行：
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/hankinsus/AimiliVPN/main/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/qianqikang900-lang/AimiliVPN/main/install.sh)
 ```
 
 安装完成后，终端会输出当前可用的 HTTPS 管理地址。网页中也会显示当前推荐访问地址。
@@ -87,7 +87,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/hankinsus/AimiliVPN/main/insta
 ```bash
 ml uninstall
 # 或
-bash <(curl -Ls https://raw.githubusercontent.com/hankinsus/AimiliVPN/main/install.sh) uninstall
+bash <(curl -Ls https://raw.githubusercontent.com/qianqikang900-lang/AimiliVPN/main/install.sh) uninstall
 ```
 
 ### 7. 快速使用
@@ -227,16 +227,16 @@ Protocol help pages use public technical information from the [official VPN Gate
 
 ### 6. One-click installation
 
-Official repository: [hankinsus/AimiliVPN](https://github.com/hankinsus/AimiliVPN)
+Official repository: [qianqikang900-lang/AimiliVPN](https://github.com/qianqikang900-lang/AimiliVPN)
 
-Installer: [install.sh](https://raw.githubusercontent.com/hankinsus/AimiliVPN/main/install.sh)
+Installer: [install.sh](https://raw.githubusercontent.com/qianqikang900-lang/AimiliVPN/main/install.sh)
 
 Supports x86_64 / aarch64 with system Python 3.9–3.13 (the installer picks the matching modules automatically).
 
 Run as root:
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/hankinsus/AimiliVPN/main/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/qianqikang900-lang/AimiliVPN/main/install.sh)
 ```
 
 After installation, the terminal prints the current HTTPS management address. The web console also displays the recommended address.
@@ -248,7 +248,7 @@ Full uninstall:
 ```bash
 ml uninstall
 # or
-bash <(curl -Ls https://raw.githubusercontent.com/hankinsus/AimiliVPN/main/install.sh) uninstall
+bash <(curl -Ls https://raw.githubusercontent.com/qianqikang900-lang/AimiliVPN/main/install.sh) uninstall
 ```
 
 ### 7. Quick start
