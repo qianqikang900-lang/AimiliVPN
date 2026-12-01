@@ -1294,4 +1294,53 @@ if command -v nginx >/dev/null 2>&1 && [ -f /etc/nginx/conf.d/aimilivpn-producti
     fi
 fi
 
+
+# --- Node URL sync (fork addition) ---------------------------------------
+# Optional feature: periodically extract node IPs from the web pages
+# listed in NODE_SOURCE_URLS (/etc/default/aimilivpn) and add them
+# through the panel's own add-node API (tools: add_nodes_from_url.py).
+# Disabled while NODE_SOURCE_URLS is empty; nothing else is affected.
+{
+    NODE_SYNC_ENV_FILE="/etc/default/aimilivpn"
+    mkdir -p /etc/default
+    [ -f "$NODE_SYNC_ENV_FILE" ] || touch "$NODE_SYNC_ENV_FILE"
+    if ! grep -q '^NODE_SOURCE_URLS=' "$NODE_SYNC_ENV_FILE"; then
+        echo 'NODE_SOURCE_URLS=""' >> "$NODE_SYNC_ENV_FILE"
+    fi
+    if ! grep -q '^NODE_SYNC_USER=' "$NODE_SYNC_ENV_FILE"; then
+        echo 'NODE_SYNC_USER="admin"' >> "$NODE_SYNC_ENV_FILE"
+    fi
+    if ! grep -q '^NODE_SYNC_PASSWORD=' "$NODE_SYNC_ENV_FILE"; then
+        echo 'NODE_SYNC_PASSWORD=""' >> "$NODE_SYNC_ENV_FILE"
+    fi
+    if command -v systemctl >/dev/null 2>&1 && [ -f "${INSTALL_DIR:-/opt/aimilivpn}/add_nodes_from_url.py" ]; then
+        cat > /etc/systemd/system/aimili-node-url-sync.service <<'AIMILI_NODE_SYNC_SVC'
+[Unit]
+Description=AimiliVPN node URL sync (extract node IPs from web pages and add them)
+After=network-online.target aimilivpn.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/aimilivpn
+ExecStart=/usr/bin/python3 /opt/aimilivpn/add_nodes_from_url.py
+AIMILI_NODE_SYNC_SVC
+        cat > /etc/systemd/system/aimili-node-url-sync.timer <<'AIMILI_NODE_SYNC_TMR'
+[Unit]
+Description=Run AimiliVPN node URL sync every 6 hours
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+AIMILI_NODE_SYNC_TMR
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        systemctl enable --now aimili-node-url-sync.timer >/dev/null 2>&1 || true
+        echo -e "${GREEN}  -> 节点链接同步已安装（每 6 小时自动运行）：在 /etc/default/aimilivpn 里填好 NODE_SOURCE_URLS 和 NODE_SYNC_PASSWORD 后自动生效，不填则不启用。${PLAIN}"
+    fi
+}
+
 aimili_print_summary
