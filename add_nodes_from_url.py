@@ -13,6 +13,11 @@ Manual usage (on the VPS where AimiliVPN is installed):
   python3 add_nodes_from_url.py --dry-run https://example.com/list.html
   AIMILI_PASSWORD=xxxx python3 add_nodes_from_url.py <page-url>
 
+By default the script talks to the panel's local backend directly
+(http://127.0.0.1:8501, plain HTTP on localhost; port and the secret
+URL path are read from vpngate_data/ui_auth.json when present, and the
+script auto-detects whether the API lives under the secret path).
+
 Scheduled usage (installed by install.sh as aimili-node-url-sync.timer):
   With no URL arguments the script reads NODE_SOURCE_URLS (space or
   comma separated) plus NODE_SYNC_USER / NODE_SYNC_PASSWORD from the
@@ -113,8 +118,10 @@ def fetch_page(url, timeout=30):
 
 
 class Panel:
-    def __init__(self, base):
+    def __init__(self, base, secret_path=""):
         self.base = base.rstrip("/")
+        self.secret_path = (secret_path or "").strip("/")
+        self.prefix = ""  # chosen by login()
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE  # panel on localhost often self-signed
@@ -130,17 +137,34 @@ class Panel:
             data = json.dumps(payload).encode()
             headers["Content-Type"] = "application/json"
         req = urllib.request.Request(
-            self.base + path, data=data, headers=headers,
+            self.base + self.prefix + path, data=data, headers=headers,
             method="POST" if payload is not None else "GET",
         )
         with self.opener.open(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8", "replace"))
 
     def login(self, username, password):
-        data = self._json("/api/login", {"username": username, "password": password})
-        if not data.get("ok"):
-            raise RuntimeError("panel login failed: %s" % (data.get("error") or data))
-        return True
+        """Try the API at the root first, then under the secret path —
+        whichever answers a login is kept as the prefix for all calls."""
+        candidates = [""]
+        if self.secret_path:
+            candidates.append("/" + self.secret_path)
+        last_err = None
+        for prefix in candidates:
+            self.prefix = prefix
+            try:
+                data = self._json("/api/login", {"username": username, "password": password})
+            except Exception as e:
+                last_err = e
+                continue
+            if data.get("ok"):
+                return True
+            last_err = RuntimeError("panel login failed: %s" % (data.get("error") or data))
+            # A JSON answer means we reached the API; wrong credentials
+            # will not be fixed by trying another prefix.
+            break
+        self.prefix = ""
+        raise RuntimeError(str(last_err))
 
     def add_node(self, address):
         return self._json("/api/add_node", {"address": address}, timeout=70)
@@ -160,13 +184,26 @@ class Panel:
         return {"ok": False, "error": "timed out waiting for add to finish"}
 
 
+def load_ui_auth():
+    """Read the panel's own ui_auth.json for its port and secret path."""
+    path = os.environ.get(
+        "AIMILI_UI_AUTH", "/opt/aimilivpn/vpngate_data/ui_auth.json")
+    try:
+        with open(path) as f:
+            data = json.load(f)
+        return int(data.get("port") or 8501), str(data.get("secret_path") or "")
+    except Exception:
+        return 8501, ""
+
+
 def main():
     ap = argparse.ArgumentParser(description="Add AimiliVPN nodes from IPs found on web pages.")
     ap.add_argument("urls", nargs="*",
                     help="page URL(s) to extract node IPs from "
                          "(default: $NODE_SOURCE_URLS; empty = sync disabled)")
-    ap.add_argument("--panel", default=os.environ.get("AIMILI_PANEL", "https://127.0.0.1:8443"),
-                    help="AimiliVPN panel base URL (default https://127.0.0.1:8443)")
+    ap.add_argument("--panel", default=os.environ.get("AIMILI_PANEL", ""),
+                    help="AimiliVPN panel base URL (default: http://127.0.0.1:<port> "
+                         "from ui_auth.json, usually 8501)")
     ap.add_argument("--user", default=os.environ.get("NODE_SYNC_USER") or os.environ.get("AIMILI_USER", "admin"),
                     help="panel username (default: $NODE_SYNC_USER / $AIMILI_USER or admin)")
     ap.add_argument("--password", default=os.environ.get("NODE_SYNC_PASSWORD") or os.environ.get("AIMILI_PASSWORD", ""),
@@ -223,13 +260,16 @@ def main():
             print("no panel password configured (set NODE_SYNC_PASSWORD in "
                   "/etc/default/aimilivpn); cannot add nodes.", file=sys.stderr)
             return 1
-    panel = Panel(args.panel)
+    ui_port, secret_path = load_ui_auth()
+    panel = Panel(args.panel or "http://127.0.0.1:%d" % ui_port,
+                  secret_path=secret_path)
     try:
         panel.login(args.user, password)
     except Exception as e:
-        print("cannot log in to the panel at %s: %s" % (args.panel, e), file=sys.stderr)
+        print("cannot log in to the panel at %s: %s" % (panel.base, e), file=sys.stderr)
         return 1
-    print("logged in to %s; adding %d nodes..." % (args.panel, len(addresses)))
+    print("logged in to %s%s; adding %d nodes..." % (
+        panel.base, panel.prefix, len(addresses)))
 
     added, existed, failed = 0, 0, []
     for i, addr in enumerate(addresses, 1):
